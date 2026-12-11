@@ -70,3 +70,10 @@ When reviewing code, check that the `examples/` HCL still matches the resource s
 attribute names, required/optional fields, and types in the examples are correct and reflect any
 schema changes in the diff.
 
+## Verifying changes with the demo
+
+After any change to provider code (`cloudferro/`, `internal/`, `main.go`, `go.mod`) or to
+`examples/demo`, ask the user at the end of your turn whether they want you to run the demo
+(`examples/demo`) to verify it against a real backend. Don't run it without a yes — it creates
+billable resources. If they agree, follow the `run-demo` skill. Skip the question for changes that
+can't affect behaviour (docs-only, CI config, comments).

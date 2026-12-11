@@ -14,4 +14,7 @@ resource "cloudferro_kubernetes_node_pool_v1" "worker" {
   autoscale = true
   size_min  = 1
   size_max  = 10
+
+  volume_size_gib = 50
+  volume_type     = "volume type"
 }

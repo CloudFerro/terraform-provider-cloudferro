@@ -29,6 +29,9 @@ resource "cloudferro_kubernetes_node_pool_v1" "worker" {
   autoscale = true
   size_min  = 1
   size_max  = 10
+
+  volume_size_gib = 50
+  volume_type     = "volume type"
 }
 ```
 
@@ -50,6 +53,8 @@ resource "cloudferro_kubernetes_node_pool_v1" "worker" {
 - `size_max` (Number) Maximum size of the node pool when autoscale is turn on.
 - `size_min` (Number) Minimum size of the node pool when autoscale is turn on.
 - `taints` (Attributes List) List of initial taints applied to the nodes of this node pool. (see [below for nested schema](#nestedatt--taints))
+- `volume_size_gib` (Number) Size in GiB of the root volume of each node in the node pool. Defaults to null, in which case no additional volume is created and nodes use the flavor's local disk. Changing it replaces the node pool.
+- `volume_type` (String) Volume type of the root volume. Requires `volume_size_gib`. Defaults to null, in which case the default volume type is used. Changing it replaces the node pool.
 
 ### Read-Only
 

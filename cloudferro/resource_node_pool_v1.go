@@ -18,6 +18,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -68,6 +69,8 @@ type nodePoolModel struct {
 	SharedNetworks types.List   `tfsdk:"shared_networks"`
 	Taints         types.List   `tfsdk:"taints"`
 	Labels         types.List   `tfsdk:"labels"`
+	VolumeSizeGib  types.Int32  `tfsdk:"volume_size_gib"`
+	VolumeType     types.String `tfsdk:"volume_type"`
 }
 
 type nodePoolResource struct {
@@ -172,6 +175,8 @@ func refreshNodePoolState(ctx context.Context, cli *grpc.ClientConn, state *node
 	state.Size = types.Int32PointerValue(nodePool.Size)
 	state.SizeMax = types.Int32PointerValue(nodePool.SizeMax)
 	state.SizeMin = types.Int32PointerValue(nodePool.SizeMin)
+	state.VolumeSizeGib = types.Int32PointerValue(nodePool.VolumeSizeGib)
+	state.VolumeType = types.StringPointerValue(nodePool.VolumeType)
 
 	var sharedNetworks []attr.Value
 	for _, el := range nodePool.SharedNetworks {
@@ -361,6 +366,8 @@ func (c *nodePoolResource) Create(ctx context.Context, req resource.CreateReques
 			SharedNetworks: sharedNetworks,
 			Labels:         labels,
 			Taints:         taints,
+			VolumeSizeGib:  state.VolumeSizeGib.ValueInt32Pointer(),
+			VolumeType:     state.VolumeType.ValueStringPointer(),
 		},
 	})
 	if err != nil {
@@ -689,6 +696,27 @@ func (c *nodePoolResource) Schema(ctx context.Context, req resource.SchemaReques
 							},
 						},
 					},
+				},
+			},
+			"volume_size_gib": schema.Int32Attribute{
+				Description: "Size in GiB of the root volume of each node in the node pool. Defaults to null, in which case no additional volume is created and nodes use the flavor's local disk. Changing it replaces the node pool.",
+				Optional:    true,
+				PlanModifiers: []planmodifier.Int32{
+					int32planmodifier.RequiresReplace(),
+				},
+				Validators: []validator.Int32{
+					int32validator.AtLeast(1),
+				},
+			},
+			"volume_type": schema.StringAttribute{
+				Description: "Volume type of the root volume. Requires `volume_size_gib`. Defaults to null, in which case the default volume type is used. Changing it replaces the node pool.",
+				Optional:    true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
+				Validators: []validator.String{
+					stringvalidator.LengthAtLeast(1),
+					stringvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("volume_size_gib")),
 				},
 			},
 		},
